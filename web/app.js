@@ -70,11 +70,11 @@ function magnetFailureText(item,error){
  return genericError(error);
 }
 const STORAGE={selected:"magnetra.providers.v1",bookmarks:"magnetra.bookmarks.v1",pairing:"magnetra.companion.v1",paused:"magnetra.paused-indexers.v1",btdiggCooldown:"magnetra.btdigg-cooldown.v1",btdiggViewerOrigin:"magnetra.btdigg-private-viewer.v1"};
-const preferred=["btdigg","knaben","torrentscsv","thepiratebay","internetarchive"];
+const preferred=["bt4g","knaben","torrentscsv","thepiratebay","internetarchive"];
 const previousPreferred=["knaben","torrentscsv","thepiratebay","internetarchive"];
 // Owner correction: restore 34 formerly hidden PWA IDs and additionally hide SubsPlease.
 // 10 curated visible sources; original 46 backend/Android adapters remain intact.
-const hiddenIndexerIds=new Set(["anirena","bt4g","bitsearch","extdotto","eztvx","filemood","limetorrents","nyaasi","1337x","tokyotoshokan","torrentdatabase","torrentdownloadinfo","torrentdownloads","torrentkitty","uindex","xxxclub","torrentz","animetosho","mikanproject","bangumimoe","btsow","dmhy","linuxtracker","mypornclub","nekobt","sukebeinyaa","ytsmx","anilibria","blueroms","epublibre","megapeer","rutorinfo","xxxtracker","fitgirlrepacks","subsplease","audiobookbay"]);
+const hiddenIndexerIds=new Set(["anirena","btdigg","bitsearch","extdotto","eztvx","filemood","limetorrents","nyaasi","1337x","tokyotoshokan","torrentdatabase","torrentdownloadinfo","torrentdownloads","torrentkitty","uindex","xxxclub","torrentz","animetosho","mikanproject","bangumimoe","btsow","dmhy","linuxtracker","mypornclub","nekobt","sukebeinyaa","ytsmx","anilibria","blueroms","epublibre","megapeer","rutorinfo","xxxtracker","fitgirlrepacks","subsplease","audiobookbay"]);
 const RESULTS_PER_PAGE=50;
 const BTDIGG_MIN_GAP_MS=30_000;
 // Preserve the primary indexer after a genuine 429 without automatic retries.
@@ -271,7 +271,7 @@ function finishBTDiggVerification(retry){
  disconnectBTDiggViewer();
  closeDialog("btdiggVerificationDialog");
  // Explicit tap only, no polling, CAPTCHAs or automatic provider requests.
- if(allowed){
+ if(allowed&&!hiddenIndexerIds.has("btdigg")){
   if(state.searching){toast(tr("A search is already running."));return;}
   if(!state.selected.has("btdigg")){
    state.selected.add("btdigg");
@@ -334,10 +334,12 @@ function chooseProviders(){
  const stored=load(STORAGE.selected,null);
  if(Array.isArray(stored)){
   // One-time, non-destructive migration: only the exact old default
-  // gets BTDigg added. A user's custom selection or manual opt-out wins.
+  // gets the current preferred provider. Replace an explicitly selected
+  // paused BTDigg with BT4G, without changing unrelated selections.
   const wasOldDefault=stored.length===previousPreferred.length&&
     previousPreferred.every(id=>stored.includes(id));
-  state.selected=new Set(wasOldDefault?preferred:stored);
+  const migrated=stored.map(id=>id==="btdigg"&&hiddenIndexerIds.has("btdigg")&&!hiddenIndexerIds.has("bt4g")?"bt4g":id);
+  state.selected=new Set(wasOldDefault?preferred:migrated);
  }
  const valid=new Set(selectableProviders().map(p=>p.id));
  state.selected=new Set([...state.selected].filter(x=>valid.has(x)));
@@ -383,7 +385,7 @@ function toggleAllProviders(){
 // Prioritize sources with real AlexLab gateway/resolve work and proved adapters.
 // UI ordering does not affect original provider IDs, source attribution or uptime.
 const priorityIndexerIds=[
- "btdigg","torrent9","oxtorrent",
+ "bt4g","torrent9","oxtorrent",
  "knaben","torrentscsv","thepiratebay","internetarchive"
 ];
 function orderedProviders(providers){
@@ -823,7 +825,10 @@ async function search(){
  }
  const query=$("query").value.trim();
  if(query.length<2){toast(tr("Enter at least two characters"));return;}
- if(!state.selected.size){openDialog("providersDialog");toast(tr("Select at least one indexer."));return;}
+ // Fail closed on stale in-memory selections as well as saved preferences.
+ state.selected=new Set([...state.selected].filter(id=>!hiddenIndexerIds.has(id)));
+ save(STORAGE.selected,[...state.selected]);
+ if(!state.selected.size){updateProviderCount();openDialog("providersDialog");toast(tr("Select at least one indexer."));return;}
  const ids=[...state.selected],category=$("category").value,failures=[];
  const controller=new AbortController();
  state.searchAbort=controller;state.searching=true;state.bookmarksMode=false;state.resultsPage=1;state.items=[];state.alternativeItems=[];state.fallbackReady=false;state.fallbackCriteria=[];state.requestedGroup=null;state.excludedOffTopic=0;state.cacheWarnings=[];state.searchedAs=null;state.lastFailedSourcesCount=0;
