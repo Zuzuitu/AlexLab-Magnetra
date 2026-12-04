@@ -14,7 +14,7 @@ import {verifiedSourceCache} from "./verified-source-cache.mjs";
 import {rock64EZTVFetcher} from "./eztv-rock64.mjs";
 import {rock64HtmlFetcher} from "./html-rock64.mjs";
 
-const DEFAULT_IDS=["btdigg","knaben","torrentscsv","thepiratebay","internetarchive"];
+const DEFAULT_IDS=["bt4g","knaben","torrentscsv","thepiratebay","internetarchive"];
 // Exact endpoint allowlist: never forward to an arbitrary hostname or URL.
 const COMPANION_RELAY_ORIGIN="https://flud-remote.alexlab.media";
 const CATEGORIES=new Set(["all","movies","series","apps","games","books","music","anime","porn","other"]);
