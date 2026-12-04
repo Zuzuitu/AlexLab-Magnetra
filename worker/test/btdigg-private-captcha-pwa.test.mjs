@@ -109,7 +109,7 @@ test("one explicit verification action opens the saved private viewer, never a s
   assert.equal(frame.src,origin+"/vnc.html?autoconnect=1&resize=scale");
   assert.equal(element("btdiggViewerContainer").hidden,false);
   const refusal=code==="BTDIGG_VISIBLE_REFUSAL";
-  assert.equal(element("btdiggVerificationRetry").hidden,refusal);
+  assert.equal(element("btdiggVerificationRetry").hidden,true);
   ui.finishBTDiggVerification(refusal);
   assert.equal(frame.src,"about:blank");
  }
@@ -134,7 +134,7 @@ test("manual-only verification UI has no source polling or open web proxy",()=>{
  assert.ok(!html.includes('src="https://rock64.'));
 });
 
-test("source refusal offers inspection-only; CAPTCHA still offers manual verification",()=>{
+test("source refusal and owner-paused BTDigg cannot offer a verification retry",()=>{
  const {ui,element}=fixture();
  const retry=element("btdiggVerificationRetry");
  assert.equal(ui.btdiggVerificationModeForCode("BTDIGG_VISIBLE_REFUSAL"),"refusal");
@@ -145,7 +145,8 @@ test("source refusal offers inspection-only; CAPTCHA still offers manual verific
  ui.finishBTDiggVerification(true);
  assert.equal(retry.hidden,true,"refusal must not cause a search");
  ui.openBTDiggVerification("captcha");
- assert.equal(retry.hidden,false,"confirmed human challenge may request user retry");
+ assert.equal(retry.hidden,true,"paused source cannot request user retry");
+ ui.finishBTDiggVerification(true);
 });
 
 test("one explicit PWA search makes exactly one delayed new-tab opportunity after visible refusal",async()=>{

@@ -107,15 +107,15 @@ test("paused provider metadata survives browser restart, while manual selection 
  assert.match(h.dom.get("sourceHealthSummary").textContent,/1 failed indexer\(s\)/);
 });
 
-test("previous automatic BTDigg pause heals across reload without overriding manual opt-out",()=>{
+test("owner-hidden BTDigg never auto-restores across reload and manual opt-out persists",()=>{
  const h=harness();
  h.state.providers=["btdigg","knaben","torrentscsv"].map(id=>({id,name:id,ported:true}));
  h.storage.set("magnetra.providers.v1",JSON.stringify(["knaben"]));
  h.storage.set("magnetra.paused-indexers.v1",JSON.stringify(["btdigg"]));
  h.chooseProviders();
- assert.deepEqual([...h.state.selected].sort(),["btdigg","knaben"]);
+ assert.deepEqual([...h.state.selected].sort(),["knaben"]);
  assert.deepEqual([...h.state.pausedIds],[]);
- assert.deepEqual(JSON.parse(h.storage.get("magnetra.providers.v1")).sort(),["btdigg","knaben"]);
+ assert.deepEqual(JSON.parse(h.storage.get("magnetra.providers.v1")).sort(),["knaben"]);
  const other=harness();
  other.state.providers=["btdigg","knaben"].map(id=>({id,name:id,ported:true}));
  other.storage.set("magnetra.providers.v1",JSON.stringify(["knaben"]));

@@ -1196,8 +1196,8 @@ def check_web_parity_and_companion(config: dict) -> None:
             if "export const SOURCE_AUDIT" not in audit_content:
                 fail("the date-stamped provider audit snapshot was removed")
         default_ids = recovery.get("default_searched_provider_ids", [])
-        if not default_ids or len(default_ids) != 5 or default_ids[0] != "btdigg":
-            fail("the PWA and API must default to BTDigg first and four audited companion sources")
+        if not default_ids or len(default_ids) != 5 or default_ids[0] != "bt4g":
+            fail("the PWA and API must default to BT4G first and four audited companion sources")
         else:
             ids_str = ",".join('"' + i + '"' for i in default_ids)
             if "const DEFAULT_IDS=[" + ids_str + "]" not in source_worker.read_text(encoding="utf-8"):
@@ -1219,21 +1219,21 @@ def check_web_parity_and_companion(config: dict) -> None:
     # Original 46 API/Android adapter identities stay intact.
     curation = nested(config, "pwa_indexer_curation")
     if curation:
-        expected_hidden = ["anirena","bt4g","bitsearch","extdotto","eztvx","filemood","limetorrents","nyaasi","1337x","tokyotoshokan","torrentdatabase","torrentdownloadinfo","torrentdownloads","torrentkitty","uindex","xxxclub","torrentz","animetosho","mikanproject","bangumimoe","btsow","dmhy","linuxtracker","mypornclub","nekobt","sukebeinyaa","ytsmx","anilibria","blueroms","epublibre","megapeer","rutorinfo","xxxtracker","fitgirlrepacks","subsplease","audiobookbay"]
+        expected_hidden = ["anirena","btdigg","bitsearch","extdotto","eztvx","filemood","limetorrents","nyaasi","1337x","tokyotoshokan","torrentdatabase","torrentdownloadinfo","torrentdownloads","torrentkitty","uindex","xxxclub","torrentz","animetosho","mikanproject","bangumimoe","btsow","dmhy","linuxtracker","mypornclub","nekobt","sukebeinyaa","ytsmx","anilibria","blueroms","epublibre","megapeer","rutorinfo","xxxtracker","fitgirlrepacks","subsplease","audiobookbay"]
         hidden_ids = curation.get("hidden_ids", [])
         priority_ids = curation.get("priority_visible_ids", [])
         if (hidden_ids != expected_hidden
                 or curation.get("hidden_from_picker_and_pwa_search_count") != 36
                 or curation.get("visible_picker_count") != 10
                 or curation.get("original_adapter_ids_retained") != 46
-                or priority_ids[:3] != ["btdigg", "torrent9", "oxtorrent"]
+                or priority_ids[:3] != ["bt4g", "torrent9", "oxtorrent"]
                 or curation.get("bulk_select_deselect_toggle") is not True
                 or curation.get("explicit_empty_selection_persists") is not True
                 or not curation.get("do_not_reenable_by_clicking_select_all")):
             fail("PWA must preserve the 10 curated indexers with 36 excluded sources")
         picker_text = frontend.read_text(encoding="utf-8")
         html_text = (ROOT / "web/index.html").read_text(encoding="utf-8")
-        for marker in ("const hiddenIndexerIds=new Set([\"anirena\",\"bt4g\",\"bitsearch\",\"extdotto\",\"eztvx\",\"filemood\",\"limetorrents\",\"nyaasi\",\"1337x\",\"tokyotoshokan\",\"torrentdatabase\",\"torrentdownloadinfo\",\"torrentdownloads\",\"torrentkitty\",\"uindex\",\"xxxclub\",\"torrentz\",\"animetosho\",\"mikanproject\",\"bangumimoe\",\"btsow\",\"dmhy\",\"linuxtracker\",\"mypornclub\",\"nekobt\",\"sukebeinyaa\",\"ytsmx\",\"anilibria\",\"blueroms\",\"epublibre\",\"megapeer\",\"rutorinfo\",\"xxxtracker\",\"fitgirlrepacks\",\"subsplease\",\"audiobookbay\"]);",
+        for marker in ("const hiddenIndexerIds=new Set([\"anirena\",\"btdigg\",\"bitsearch\",\"extdotto\",\"eztvx\",\"filemood\",\"limetorrents\",\"nyaasi\",\"1337x\",\"tokyotoshokan\",\"torrentdatabase\",\"torrentdownloadinfo\",\"torrentdownloads\",\"torrentkitty\",\"uindex\",\"xxxclub\",\"torrentz\",\"animetosho\",\"mikanproject\",\"bangumimoe\",\"btsow\",\"dmhy\",\"linuxtracker\",\"mypornclub\",\"nekobt\",\"sukebeinyaa\",\"ytsmx\",\"anilibria\",\"blueroms\",\"epublibre\",\"megapeer\",\"rutorinfo\",\"xxxtracker\",\"fitgirlrepacks\",\"subsplease\",\"audiobookbay\"]);",
                        'function selectableProviders()',
                        'const valid=new Set(selectableProviders().map(p=>p.id))',
                        'const ids=selectableProviders().map(p=>p.id);',
@@ -1245,6 +1245,12 @@ def check_web_parity_and_companion(config: dict) -> None:
                        'const visibleFailures=failures.filter(f=>!hiddenIndexerIds.has(f.provider))'):
             if marker not in picker_text:
                 fail("PWA picker lost a curation/toggle guard: " + marker)
+        if (curation.get("btdigg_temporarily_hidden_and_not_dispatched_by_pwa") is not True
+                or curation.get("bt4g_is_first_and_new_install_default") is not True
+                or curation.get("bt4g_existing_origin_unchanged") != "https://bt4gprx.com"
+                or 'if(allowed&&!hiddenIndexerIds.has("btdigg"))' not in picker_text
+                or 'state.selected=new Set([...state.selected].filter(id=>!hiddenIndexerIds.has(id)))' not in picker_text):
+            fail("Temporary BTDigg PWA pause must block stale selections and verification retry")
         if ('id="selectAllProviders">Selectează toate' not in html_text
                 or 'id="selectWorking"' in html_text
                 or '$("selectWorking")' in picker_text):

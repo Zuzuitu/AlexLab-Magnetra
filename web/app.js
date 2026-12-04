@@ -226,7 +226,7 @@ function localizeBTDiggVerification(){
   ["btdiggVerificationClose","Close verification"]
  ];
  for(const [id,key] of labels)$(id).textContent=tr(key);
- $("btdiggVerificationRetry").hidden=btdiggVerificationMode!=="captcha";
+ $("btdiggVerificationRetry").hidden=btdiggVerificationMode!=="captcha"||hiddenIndexerIds.has("btdigg");
 }
 function openBTDiggVerification(mode="captcha"){
  btdiggVerificationMode=mode==="refusal"?"refusal":"captcha";
@@ -348,7 +348,7 @@ function chooseProviders(){
  if(!state.selected.size&&!(Array.isArray(stored)&&stored.length===0))
   state.selected=new Set(preferred.filter(x=>valid.has(x)));
  const recorded=load(STORAGE.paused,[]);
- // Restore BTDigg only when it was previously *automatically* paused.
+ // Restore BTDigg only if visible and previously *automatically* paused.
  // Manually deselected sources are not in pausedIds and remain deselected.
  if(Array.isArray(recorded)&&recorded.includes("btdigg")&&valid.has("btdigg"))
   state.selected.add("btdigg");
@@ -826,8 +826,11 @@ async function search(){
  const query=$("query").value.trim();
  if(query.length<2){toast(tr("Enter at least two characters"));return;}
  // Fail closed on stale in-memory selections as well as saved preferences.
+ const selectedBefore=state.selected.size;
  state.selected=new Set([...state.selected].filter(id=>!hiddenIndexerIds.has(id)));
- save(STORAGE.selected,[...state.selected]);
+ if(state.selected.size!==selectedBefore){
+  save(STORAGE.selected,[...state.selected]);updateProviderCount();
+ }
  if(!state.selected.size){updateProviderCount();openDialog("providersDialog");toast(tr("Select at least one indexer."));return;}
  const ids=[...state.selected],category=$("category").value,failures=[];
  const controller=new AbortController();

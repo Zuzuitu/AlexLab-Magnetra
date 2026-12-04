@@ -37,16 +37,16 @@ function runPicker(saved){
 }
 
 
-test("curated 10 picker hides AudioBookBay while preserving original 46 adapters",()=>{
+test("curated 10 picker pauses BTDigg and restores BT4G while preserving all 46 adapters",()=>{
  assert.equal(PROVIDERS.length,46);
  const {ui,elements}=runPicker();
  assert.equal(ui.hiddenIndexerIds.size,36);
- for(const id of ["subsplease","audiobookbay","bt4g","eztvx","animetosho","mikanproject","fitgirlrepacks"])assert.ok(ui.hiddenIndexerIds.has(id),id);
+ for(const id of ["subsplease","audiobookbay","btdigg","eztvx","animetosho","mikanproject","fitgirlrepacks"])assert.ok(ui.hiddenIndexerIds.has(id),id);
  assert.equal(ui.selectableProviders().length,10);
  ui.renderProviders();
  const ids=elements.get("providerGrid").children.map(row=>row.children[0].children[0].value);
  assert.equal(ids.length,10);
- assert.deepEqual(ids.slice(0,3),["btdigg","torrent9","oxtorrent"]);
+ assert.deepEqual(ids.slice(0,3),["bt4g","torrent9","oxtorrent"]);
  assert.ok(!ids.includes("subsplease"));
  assert.ok(!ids.includes("audiobookbay"));
  assert.match(elements.get("catalogSummary").textContent,/10 sources available/);
@@ -58,15 +58,15 @@ test("migrates iPhone selected and paused lists without reintroducing hidden sou
   "magnetra.providers.v1":["btdigg","bt4g","subsplease","audiobookbay","animetosho","torrent9"],
   "magnetra.paused-indexers.v1":["subsplease","audiobookbay","nyaasi","knaben"]
  });
- assert.deepEqual([...ui.state.selected],["btdigg","torrent9"]);
- assert.deepEqual(JSON.parse(storage.get("magnetra.providers.v1")),["btdigg","torrent9"]);
+ assert.deepEqual([...ui.state.selected],["bt4g","torrent9"]);
+ assert.deepEqual(JSON.parse(storage.get("magnetra.providers.v1")),["bt4g","torrent9"]);
  assert.deepEqual([...ui.state.pausedIds],["knaben"]);
  assert.equal(elements.get("providerCount").textContent,"2/10");
 });
 
 test("legacy hidden-only selection recovers defaults but explicit saved [] stays empty",()=>{
- const a=runPicker({"magnetra.providers.v1":["subsplease","bt4g"]});
- assert.deepEqual([...a.ui.state.selected],["btdigg","knaben","torrentscsv","thepiratebay","internetarchive"]);
+ const a=runPicker({"magnetra.providers.v1":["subsplease","audiobookbay"]});
+ assert.deepEqual([...a.ui.state.selected],["bt4g","knaben","torrentscsv","thepiratebay","internetarchive"]);
  const b=runPicker({"magnetra.providers.v1":[]});
  assert.equal(b.ui.state.selected.size,0);
  assert.equal(b.elements.get("providerCount").textContent,"0/10");
@@ -106,15 +106,30 @@ test("per-indexer checkbox changes also update dynamic bulk label",()=>{
 
 test("error panels and saved preferences exclude previously hidden adapters",()=>{
  const {ui,elements,storage}=runPicker({"magnetra.providers.v1":["btdigg","bangumimoe","audiobookbay","ytsmx","torrent9"]});
- assert.deepEqual([...ui.state.selected],["btdigg","torrent9"]);
- assert.deepEqual(JSON.parse(storage.get("magnetra.providers.v1")),["btdigg","torrent9"]);
+ assert.deepEqual([...ui.state.selected],["bt4g","torrent9"]);
+ assert.deepEqual(JSON.parse(storage.get("magnetra.providers.v1")),["bt4g","torrent9"]);
  ui.renderProviderErrors([
   {provider:"subsplease",message:"Unavailable"},
   {provider:"audiobookbay",message:"Timeout"},
   {provider:"animetosho",message:"Unreachable"},
-  {provider:"btdigg",message:"Temporary timeout"}
+  {provider:"btdigg",message:"Paused source must be invisible"},
+  {provider:"bt4g",message:"Temporary timeout"}
  ]);
  const visible=JSON.stringify(elements.get("providerErrors"));
- assert.doesNotMatch(visible,/SubsPlease|subsplease|AudioBookBay|audiobookbay|AnimeTosho|animetosho/);
+ assert.doesNotMatch(visible,/SubsPlease|subsplease|AudioBookBay|audiobookbay|AnimeTosho|animetosho|BTDigg|btdigg/);
  assert.match(visible,/1 source\(s\) unavailable/);
+});
+
+test("previous BTDigg-only selection migrates once to existing BT4G without clearing other local data",()=>{
+ const saved={"magnetra.providers.v1":["btdigg"],"magnetra.bookmarks.v1":{example:"saved"},"magnetra.companion.v1":{deviceId:"unchanged"}};
+ const {ui,storage}=runPicker(saved);
+ assert.deepEqual([...ui.state.selected],["bt4g"]);
+ assert.deepEqual(JSON.parse(storage.get("magnetra.providers.v1")),["bt4g"]);
+ assert.deepEqual(JSON.parse(storage.get("magnetra.bookmarks.v1")),saved["magnetra.bookmarks.v1"]);
+ assert.deepEqual(JSON.parse(storage.get("magnetra.companion.v1")),saved["magnetra.companion.v1"]);
+ ui.chooseProviders();
+ assert.deepEqual([...ui.state.selected],["bt4g"]);
+ ui.toggleAllProviders();
+ assert.equal(ui.state.selected.has("btdigg"),false);
+ assert.equal(ui.state.selected.has("bt4g"),true);
 });

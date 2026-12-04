@@ -39,7 +39,10 @@ function harness(fetcher,initialStorage={},query="",clockDate=Date,timer=(cb)=>s
  toast=()=>{};
  globalThis.testing={state,search,sendMagnet,ensureMagnet,magnetIdentity,
   chooseProviders,orderedProviders,renderProviders,btdiggWaitMs,btdiggPacing,waitForBTDigg,
-  selectedSearchItems,magnetFailureText,noResultsText,btdiggCooldownRemainingMs,recordBTDigg429,clearBTDigg429,resultDisplaySize,resultDisplayDate};
+  selectedSearchItems,magnetFailureText,noResultsText,btdiggCooldownRemainingMs,recordBTDigg429,clearBTDigg429,resultDisplaySize,resultDisplayDate,
+  // Test-only in-memory reactivation for retained BTDigg regression cases.
+  // Never sent to the production runtime; every fetch is a synthetic fixture.
+  enableRetainedBTDiggFixture:()=>hiddenIndexerIds.delete("btdigg")};
  `,sandbox,{filename:"web/app.js"});
  return {api:sandbox.testing,element,storage};
 }
@@ -98,8 +101,8 @@ test("selecting every curated source issues exactly one request per provider inc
   concurrent--;
   return json({results:[],stats:[{provider:id,ok:true,count:0}],errors:[]});
  });
- const all=["btdigg","knaben","torrentscsv","thepiratebay","internetarchive",
-  "oxtorrent","torrent9","therarbag","nonameclub","0magnet","animeworld"];
+ const all=["bt4g","knaben","torrentscsv","thepiratebay","internetarchive",
+  "oxtorrent","torrent9","therarbag","nonameclub","0magnet"];
  element("query").value="lupin";element("category").value="all";
  api.state.selected=new Set(all);
  await api.search();
@@ -264,17 +267,17 @@ test("provider picker uses current browser-session outcomes without triggering a
  const {api,element}=harness(async(path)=>{
   requests++;
   const id=new URL(path,"https://index.alexlab.media").searchParams.get("providers");
-  if(id==="btdigg")return json({results:[{provider:id,name:"Ubuntu fixture"}],
+  if(id==="bt4g")return json({results:[{provider:id,name:"Ubuntu fixture"}],
    stats:[{provider:id,count:1,ok:true}],errors:[]});
   return json({results:[],stats:[{provider:id,count:0,ok:false}],
    errors:[{provider:id,code:"TIMEOUT",message:"Provider timed out."}]});
  });
  element("query").value="ubuntu";
  element("category").value="all";
- api.state.selected=new Set(["btdigg","other"]);
+ api.state.selected=new Set(["bt4g","other"]);
  await api.search();
- assert.equal(api.state.sessionAudit.btdigg.state,"results");
- assert.equal(api.state.sessionAudit.btdigg.count,1);
+ assert.equal(api.state.sessionAudit.bt4g.state,"results");
+ assert.equal(api.state.sessionAudit.bt4g.count,1);
  assert.equal(api.state.sessionAudit.other.state,"error");
  assert.equal(requests,2,"rendering status badges must not ping providers");
 });
@@ -287,23 +290,23 @@ test("owner-pinned sources outrank audit, while unpinned latest results precede 
   p("zeta","Zeta","error"),
   p("torrentscsv","TorrentsCSV","results"),
   p("unknown","Unknown","empty-unverified"),
-  p("btdigg","BTDigg","results"),
+  p("bt4g","BT4G","results"),
   p("knaben","Knaben","results"),
   p("alpha","Alpha","error")
  ];
  assert.deepEqual(Array.from(api.orderedProviders(api.state.providers),p=>p.id),
-  ["btdigg","knaben","torrentscsv","unknown","alpha","zeta"]);
+  ["bt4g","knaben","torrentscsv","unknown","alpha","zeta"]);
  api.state.sessionAudit.alpha={state:"results",count:1,at:"now"};
  assert.deepEqual(Array.from(api.orderedProviders(api.state.providers),p=>p.id),
-  ["btdigg","knaben","torrentscsv","alpha","unknown","zeta"],
+  ["bt4g","knaben","torrentscsv","alpha","unknown","zeta"],
   "a successful in-session search improves unpinned ordering without outranking owner-pinned sources");
  api.renderProviders();
  assert.equal(element("providerGrid").children.length,6);
- assert.equal(element("providerGrid").children[0].children[0].children[1].textContent,"BTDigg");
+ assert.equal(element("providerGrid").children[0].children[0].children[1].textContent,"BT4G");
 });
 
-test("fresh profiles include BTDigg, legacy defaults migrate, custom selection remains user-owned",()=>{
- const all=["btdigg","knaben","torrentscsv","thepiratebay","internetarchive","custom"];
+test("fresh profiles include BT4G, legacy defaults migrate, custom selection remains user-owned",()=>{
+ const all=["btdigg","bt4g","knaben","torrentscsv","thepiratebay","internetarchive","custom"];
  const providers=all.map(id=>({id,ported:true}));
  const create=(stored)=>{
   const initial=stored===undefined?{}:{"magnetra.providers.v1":JSON.stringify(stored)};
@@ -312,11 +315,11 @@ test("fresh profiles include BTDigg, legacy defaults migrate, custom selection r
   h.api.chooseProviders();
   return {selected:Array.from(h.api.state.selected),stored:JSON.parse(h.storage.get("magnetra.providers.v1"))};
  };
- const defaults=["btdigg","knaben","torrentscsv","thepiratebay","internetarchive"];
+ const defaults=["bt4g","knaben","torrentscsv","thepiratebay","internetarchive"];
  assert.deepEqual(create().selected,defaults);
  assert.deepEqual(create(["knaben","torrentscsv","thepiratebay","internetarchive"]).selected,defaults);
  assert.deepEqual(create(["custom","knaben"]).selected,["custom","knaben"]);
- assert.deepEqual(create(["btdigg"]).selected,["btdigg"]);
+ assert.deepEqual(create(["btdigg"]).selected,["bt4g"]);
  assert.deepEqual(create(["custom","knaben"]).stored,["custom","knaben"]);
 });
 
@@ -353,6 +356,7 @@ test("BTDigg 30s gap is anchored at dispatch even when source result arrives 45s
  },{},"",FakeDate);
  element("query").value="The Dog Stars 1080p";
  element("category").value="movies";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  const first=api.search();
  await tick();
@@ -379,6 +383,7 @@ test("fast successful BTDigg request retains only unelapsed portion of original 
  const {api,element}=harness(async()=>new Promise(resolve=>{resolveFirst=resolve}),{},"",FakeDate);
  element("query").value="First PSA title";
  element("category").value="movies";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  const pending=api.search();
  await tick();
@@ -398,6 +403,7 @@ test("manual CAPTCHA after long response never re-arms a full 30s pacing penalty
  const {api,element}=harness(async()=>new Promise(resolve=>{release=resolve}),{},"",FakeDate);
  element("query").value="Current 1080p release";
  element("category").value="movies";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  const pending=api.search();
  await tick();
@@ -426,6 +432,7 @@ test("single guarded refusal retry timestamps second request, not slow completio
  },{},"",FakeDate,timer);
  element("query").value="Test BTDigg";
  element("category").value="movies";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  await api.search();
  assert.deepEqual(sent,[1_700_000_000_000,1_700_000_030_000]);
@@ -449,6 +456,7 @@ test("BTDigg local pacing cannot create a persistent 429; TPB results continue o
  element("query").value="The Dog Stars 2026 1080p x265 PSA";
  element("category").value="movies";
  api.state.providers=["btdigg","thepiratebay"].map(id=>({id,name:id,ported:true}));
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg","thepiratebay"]);
  await api.search();
  assert.deepEqual(calls.sort(),["btdigg","thepiratebay"]);
@@ -477,6 +485,7 @@ test("BTDigg visible HTTP200 refusal yields one guarded new-tab retry within sam
  element("query").value="The Dog Stars 2026";
  element("category").value="movies";
  api.state.providers=[{id:"btdigg",name:"BTDigg",ported:true}];
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  await api.search();
  assert.equal(calls,2,"one initial and exactly one deferred owner-scoped retry");
@@ -506,6 +515,7 @@ test("genuine BTDigg 429 never auto-deselects PSA source or causes hidden retry"
  element("query").value="Resident Evil 2026 1080p 10bit PSA";
  element("category").value="movies";
  api.state.providers=["btdigg","knaben"].map(id=>({id,name:id,ported:true}));
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg","knaben"]);
  await api.search();
  assert.deepEqual([...requests].sort(),["btdigg","knaben"]);
@@ -522,6 +532,7 @@ test("genuine BTDigg 429 never auto-deselects PSA source or causes hidden retry"
  assert.equal(api.state.sessionAudit.btdigg.state,"cooldown");
  const restored=harness(fetcher,Object.fromEntries(storage));
  restored.element("query").value="Another PSA variant";
+ restored.api.enableRetainedBTDiggFixture();
  restored.api.state.selected=new Set(["btdigg"]);
  await restored.api.search();
  assert.equal(requests.filter(x=>x==="btdigg").length,1,
@@ -538,6 +549,7 @@ test("genuine BTDigg 429 cooldown expires only for a new user action",async()=>{
       stats:[{provider:"btdigg",ok:true,count:1}],errors:[]});
  });
  element("query").value="The Dog Stars PSA";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  await api.search();
  assert.equal(calls,1);
@@ -572,6 +584,7 @@ test("legacy 60-to-300-second PWA BTDigg cooldown is ignored after 30s migration
   return json({results:[],stats:[{provider:"btdigg",ok:true,count:0}],errors:[]});
  },{[source]:JSON.stringify(old)});
  element("query").value="The Dog Stars 2026 720p";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  assert.equal(api.btdiggCooldownRemainingMs(),0,
   "legacy 120-second record must not block this owner's PWA request");
@@ -592,6 +605,7 @@ test("cached BTDigg source rows never masquerade as live 429 recovery",async()=>
   until:now-1,failedAt:now-62000,strikes:1
  }));
  element("query").value="PSA cached only";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg"]);
  await api.search();
  assert.equal(storage.has("magnetra.btdigg-cooldown.v1"),true,
@@ -730,6 +744,7 @@ test("real error responses retain incomplete-search notice rather than false abs
  });
  element("query").value="The Dog Stars 2026";
  element("category").value="movies";
+ api.enableRetainedBTDiggFixture();
  api.state.selected=new Set(["btdigg","thepiratebay","knaben"]);
  await api.search();
  assert.equal(api.state.lastFailedSourcesCount,2);
@@ -744,3 +759,21 @@ test("real error responses retain incomplete-search notice rather than false abs
  assert.equal(api.state.lastFailedSourcesCount,0);
  assert.match(api.noResultsText(),/^No matching titles/);
 });
+
+ test("owner pause filters stale BTDigg selections before the first API call",async()=>{
+ const calls=[];
+ const {api,element,storage}=harness(async(path)=>{
+  const id=new URL(path,"https://index.alexlab.media").searchParams.get("providers");
+  calls.push(id);
+  return json({results:[],stats:[{provider:id,ok:true,count:0}],errors:[]});
+ });
+ api.state.providers=["btdigg","bt4g","knaben"].map(id=>({id,name:id,ported:true}));
+ api.state.selected=new Set(["btdigg","bt4g","knaben"]);
+ element("query").value="Ubuntu 24.04";
+ element("category").value="all";
+ await api.search();
+ assert.deepEqual(calls.sort(),["bt4g","knaben"]);
+ assert.equal(api.state.selected.has("btdigg"),false);
+ assert.deepEqual(JSON.parse(storage.get("magnetra.providers.v1")),["bt4g","knaben"]);
+ assert.equal(api.btdiggPacing.nextAllowedAt,0);
+ });
