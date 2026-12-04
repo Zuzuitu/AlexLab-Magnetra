@@ -48,12 +48,13 @@ test("source-selection UI never treats all implemented adapters as verified work
  assert.ok(!html.includes('not live uptime'), 'audit diagnostics are not displayed in the UI');
 });
 
-test("server and PWA default search profiles pin BTDigg first plus the four proven sources",()=>{
+test("server and PWA default search profiles pin BT4G first while preserving dated audit evidence",()=>{
  const backend=readFileSync(new URL("../src/index.mjs",import.meta.url),"utf8");
  const frontend=readFileSync(new URL("../../web/app.js",import.meta.url),"utf8");
- const profile='["btdigg","knaben","torrentscsv","thepiratebay","internetarchive"]';
+ const profile='["bt4g","knaben","torrentscsv","thepiratebay","internetarchive"]';
  assert.ok(backend.includes("const DEFAULT_IDS="+profile));
  assert.ok(frontend.includes("const preferred="+profile));
+ assert.deepEqual(SOURCE_AUDIT.outcomes.bt4g,{state:"error",code:"ACCESS_DENIED"});
  for(const id of ["btdigg","knaben","torrentscsv","thepiratebay","internetarchive"])
   assert.equal(SOURCE_AUDIT.outcomes[id].state,"results",id);
 });

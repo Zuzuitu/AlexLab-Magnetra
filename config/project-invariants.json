@@ -230,7 +230,7 @@
     "audited_results_selection_separate_from_select_all": true,
     "audit_is_not_live_status": true,
     "default_searched_provider_ids": [
-      "btdigg",
+      "bt4g",
       "knaben",
       "torrentscsv",
       "thepiratebay",
@@ -620,7 +620,7 @@
     "visible_picker_count": 10,
     "hidden_ids": [
       "anirena",
-      "bt4g",
+      "btdigg",
       "bitsearch",
       "extdotto",
       "eztvx",
@@ -657,7 +657,7 @@
       "audiobookbay"
     ],
     "priority_visible_ids": [
-      "btdigg",
+      "bt4g",
       "torrent9",
       "oxtorrent",
       "knaben",
@@ -665,7 +665,11 @@
       "thepiratebay",
       "internetarchive"
     ],
-    "btdigg_is_first_and_new_install_default": true,
+    "btdigg_is_first_and_new_install_default": false,
+    "btdigg_temporarily_hidden_and_not_dispatched_by_pwa": true,
+    "bt4g_is_first_and_new_install_default": true,
+    "bt4g_existing_origin_unchanged": "https://bt4gprx.com",
+    "bt4g_live_availability_confirmed": false,
     "existing_selected_hidden_ids_scrubbed_on_page_load": true,
     "bulk_buttons_never_select_hidden_ids": true,
     "zero_real_matches_not_a_provider_failure": true,
