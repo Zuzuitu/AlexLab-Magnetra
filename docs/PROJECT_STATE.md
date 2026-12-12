@@ -1,3 +1,11 @@
+## 12 DEC 2026 — TorrentX immutable stage LIVE PASS; promotion pending
+
+Owner merged PR #315 into main afc92d76c72bcca2cc945d55ca88d0508613b9be and manually dispatched stage run 49011208149 (job 150750689475), successful. Real immutable stage step, distinct from offline mock logs: 296/296 Node tests, bindings/Flud and 46-provider catalog PASS, exact zero-slot 4543f6fb-0fae-4794-91c0-1bc2cac0ad1f@100 / 84e909c2-9a76-4a60-b023-3e5d988867de@0, candidate assets and routing fingerprint PASS. One actual Ubuntu 24.04 source request via Worker returned 5 valid matching BTIH magnet identities in 2880 ms, no cached acceptance. Stage verified at 18:39:12 UTC. Do not confuse the synthetic fixture UUID in offline tests with the real immutable version. This is one benign sample, not continuous provider health or physical iPhone acceptance.
+
+Promotion workflow pins ONLY that exact verified candidate and rollback; requires manual action PROMOTE_TORRENTX_84E909C2 on main, reviewed deployable source unchanged, exact zero split, fresh binding/asset/fingerprint checks, 5% canary then 100%, public health/catalog and assets checks, rollback only against these two known versions. No upload, no second source probe, no WAF/DNS, no new cost, no Rock64 or Chromium changes. Separate explicit RESTORE_MAGNETRA_4543F6FB action available. Production remains old100/new0 as of stage; actual split must be re-read before any write. iPhone acceptance remains required before retiring legacy Chromium. No production activation is claimed by this PR.
+
+---
+
 ## 12 DEC 2026 — TorrentX manual stage-only gate
 
 Manual workflow requires exact reviewed main SHA and STAGE_TEST_TORRENTX_0. It rechecks historical 313 baseline 4543f6fb-0fae-4794-91c0-1bc2cac0ad1f@100 / a970b495-6362-4535-8239-49892869bf59@0 from release run 47677364347 before writes, retains existing production at 100%, uploads immutable candidate with flag enabled, installs it at 0%, validates bindings, assets, version-selected health/catalog and exactly one benign Ubuntu 24.04 query. Fresh attributable results and matching magnet identities required; no retries, cached acceptance, production promotion or WAF/DNS/Rock64 changes. Offline tests required; stage not yet executed. Manual promotion remains separate.

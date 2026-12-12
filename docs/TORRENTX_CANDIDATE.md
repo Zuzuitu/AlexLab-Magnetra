@@ -33,3 +33,7 @@ Owner verified the pinned local installation, auth and durable state checks, and
 ## Manual stage-and-test
 
 After CI and merge, select Magnetra TorrentX - Stage and Test (0% traffic), branch main, action STAGE_TEST_TORRENTX_0, reviewed_source = exact reviewed main SHA. The stage must verify existing baseline, bindings and assets and one fresh original-source Ubuntu sample while current production remains 100%. Success prints TORRENTX_STAGED_VERIFIED and TORRENTX_WORKER_LIVE_PASS. Do not rerun blindly after any error; inspect the actual split. Promotion is separate.
+
+## Verified stage and exact promotion
+
+Run 49011208149: real candidate 84e909c2-9a76-4a60-b023-3e5d988867de at 0%, five valid magnets in 2880 ms, 296/296 tests; old 4543f6fb-0fae-4794-91c0-1bc2cac0ad1f stays 100%. The new manual promotion workflow accepts only the pinned reviewed stage and rollback. Choose PROMOTE_TORRENTX_84E909C2 on main after the promotion PR passes CI and merges. No SHA or version entry is required. RESTORE_MAGNETRA_4543F6FB is an explicit rollback option, not an automatic source fallback. No new upload or live probe in the release workflow. Physical iPhone acceptance remains pending.
