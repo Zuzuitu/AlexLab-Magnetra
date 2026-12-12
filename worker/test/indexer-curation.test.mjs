@@ -6,7 +6,7 @@ import {PROVIDERS} from "../src/catalog.mjs";
 
 const app=readFileSync(new URL("../../web/app.js",import.meta.url),"utf8");
 const html=readFileSync(new URL("../../web/index.html",import.meta.url),"utf8");
-function runPicker(saved){
+function runPicker(saved,engine){
  const storage=new Map(Object.entries(saved||{}).map(([key,value])=>[key,JSON.stringify(value)]));
  const elements=new Map();
  function node(tag="div"){
@@ -29,9 +29,10 @@ function runPicker(saved){
   removeItem:key=>storage.delete(key)
  };
  const context=vm.createContext({document,localStorage,setTimeout:()=>1,clearTimeout:()=>{}});
- vm.runInContext(app+"\nglobalThis.__picker={state,hiddenIndexerIds,preferred,priorityIndexerIds,chooseProviders,selectableProviders,orderedProviders,renderProviders,renderProviderErrors,toggleAllProviders,updateSelectAllButton};",context,{filename:"web/app.js"});
+ vm.runInContext(app+"\nglobalThis.__picker={state,hiddenIndexerIds,preferred,priorityIndexerIds,applyTorrentxAvailability,chooseProviders,selectableProviders,orderedProviders,renderProviders,renderProviderErrors,toggleAllProviders,updateSelectAllButton};",context,{filename:"web/app.js"});
  const ui=context.__picker;
  ui.state.providers=PROVIDERS;
+ ui.applyTorrentxAvailability(engine);
  ui.chooseProviders();
  return {ui,elements,storage};
 }
@@ -132,4 +133,30 @@ test("previous BTDigg-only selection migrates once to existing BT4G without clea
  ui.toggleAllProviders();
  assert.equal(ui.state.selected.has("btdigg"),false);
  assert.equal(ui.state.selected.has("bt4g"),true);
+});
+
+test("TorrentX candidate alone exposes BTDigg first without restoring other hidden sources",()=>{
+ const {ui,elements}=runPicker(undefined,"torrentx-candidate");
+ assert.equal(ui.hiddenIndexerIds.size,35);
+ assert.equal(ui.selectableProviders().length,11);
+ assert.equal(ui.priorityIndexerIds[0],"btdigg");
+ assert.equal(ui.preferred[0],"btdigg");
+ assert.equal(ui.state.selected.has("btdigg"),true);
+ assert.equal(ui.state.selected.has("audiobookbay"),false);
+ ui.toggleAllProviders();
+ assert.equal(ui.state.selected.size,11);
+ assert.equal(elements.get("providerCount").textContent,"11/11");
+ ui.applyTorrentxAvailability(undefined);
+ ui.chooseProviders();
+ assert.equal(ui.hiddenIndexerIds.has("btdigg"),true);
+ assert.equal(ui.state.selected.has("btdigg"),false);
+ assert.equal(ui.selectableProviders().length,10);
+});
+test("TorrentX activation preserves explicit empty and existing selections",()=>{
+ const empty=runPicker({"magnetra.providers.v1":[]},"torrentx-candidate");
+ assert.equal(empty.ui.state.selected.size,0);
+ const selected=runPicker({"magnetra.providers.v1":["torrent9"]},"torrentx-candidate");
+ assert.deepEqual([...selected.ui.state.selected],["torrent9"]);
+ const stale=runPicker({"magnetra.providers.v1":["btdigg"]},"unknown");
+ assert.equal(stale.ui.state.selected.has("btdigg"),false);
 });

@@ -1,0 +1,52 @@
+# Owner-approved manual stage only. No production promotion.
+name: Magnetra TorrentX - Stage and Test (0% traffic)
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Keep current production at 100%, stage TorrentX at 0% and run one Ubuntu search"
+        type: choice
+        required: true
+        default: CANCEL
+        options:
+          - CANCEL
+          - STAGE_TEST_TORRENTX_0
+      reviewed_source:
+        description: "Exact reviewed main commit SHA (40 characters)"
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: magnetra-production-traffic-change
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main' && inputs.action == 'STAGE_TEST_TORRENTX_0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed source and offline guards
+        env:
+          REVIEWED_SOURCE: ${{ inputs.reviewed_source }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEWED_SOURCE"
+          python3 scripts/check-project-invariants.py
+          python3 -m unittest discover -s scripts -p 'test_stage_torrentx_candidate_20261212.py' -v
+          python3 -m unittest discover -s rock64 -p 'test_torrentx_gateway.py' -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Offline PWA and Worker contracts
+        run: node --test worker/test/*.test.mjs
+      - name: Immutable zero-traffic stage and single live Ubuntu probe
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TORRENTX_STAGE_ACTION: ${{ inputs.action }}
+          TORRENTX_REVIEWED_SOURCE: ${{ inputs.reviewed_source }}
+        run: python3 scripts/stage_torrentx_candidate_20261212.py

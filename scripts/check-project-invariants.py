@@ -1559,7 +1559,7 @@ def check_shared_magnetra_gateway(config: dict) -> None:
         "worker_1042_live_authenticated_test_passed": False,
         "worker_1042_temporary_worker_cleanup_confirmed": True,
         "worker_secret_name": "MAGNETRA_GATEWAY_TOKEN",
-        "allowed_provider_paths": ["/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html"],
+        "allowed_provider_paths": ["/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html", "/v1/torrentx/search"],
         "html_8798_implementation_staged": True,
         "html_8798_physical_update_confirmed": True,
         "html_8798_real_source_acceptance_passed": True,
@@ -1653,7 +1653,7 @@ def check_shared_magnetra_gateway(config: dict) -> None:
     if code.is_file():
         hub_source = code.read_text(encoding="utf8")
         for fragment in ('BIND = "127.0.0.1"', 'PORT = 8798',
-                         'ROUTES = frozenset({"/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html"})',
+                         'ROUTES = frozenset({"/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html", "/v1/torrentx/search"})',
                          'ProxyHandler({})', 'NoRedirect',
                          'MAGNETRA_GATEWAY_TOKEN', 'MAGNETRA_EZTV_TOKEN'):
             if fragment not in hub_source:
@@ -1830,6 +1830,47 @@ def check_all_provider_recovery(config: dict) -> None:
                     fail("common 46-provider API contract missing: " + required)
 
 
+def check_torrentx_candidate(config: dict) -> None:
+    candidate = nested(config, "torrentx_candidate_2026_12_12")
+    for key, value in {
+        "upstream_commit": "4d169eb8cb51395f34c8eb3ddb5be2c981368193",
+        "source": "btdigg", "loopback": "127.0.0.1:9696",
+        "route": "/v1/torrentx/search", "activation_flag": "MAGNETRA_TORRENTX_ENABLED",
+        "default_enabled": False, "no_automatic_fallback_or_retry": True,
+        "durable_cooldown_candidate": True, "production_activated": False,
+        "rock64_gateway_install_owner_verified": True,
+        "rock64_gateway_live_magnets_verified": 10,
+        "rock64_gateway_live_ms": 3072,
+        "candidate_pwa_visible_count": 11,
+        "candidate_pwa_requires_server_advertisement": True,
+        "candidate_only_search_path": "/api/torrentx/search",
+        "stage_workflow": ".github/workflows/magnetra-torrentx-stage-20261212.yml",
+        "stage_manual_action": "STAGE_TEST_TORRENTX_0",
+        "stage_retains_old_at_100": True,
+        "stage_single_benign_probe": True,
+    }.items():
+        require_equal(candidate.get(key), value, "torrentx_candidate." + key)
+    for filename in ("rock64/torrentx-api.mjs", "rock64/torrentx_gateway.py",
+                     "rock64/test_torrentx_gateway.py", "worker/src/torrentx-rock64.mjs",
+                     "worker/test/torrentx-rock64.test.mjs", "worker/test/torrentx-local-api.test.mjs",
+                     "docs/TORRENTX_CANDIDATE.md",
+                     "scripts/stage_torrentx_candidate_20261212.py",
+                     "scripts/test_stage_torrentx_candidate_20261212.py",
+                     ".github/workflows/magnetra-torrentx-stage-20261212.yml"):
+        require_file(ROOT / filename)
+    for path, markers in {
+        "web/app.js": ('engine==="torrentx-candidate"', 'hiddenIndexerIds.delete("btdigg")',
+                       'useTorrentX?"/api/torrentx/search":"/api/search"', 'id==="btdigg"&&!useTorrentX'),
+        "worker/src/index.mjs": ('url.pathname==="/api/torrentx/search"', 'if(forceTorrentx)',
+                                 'if(!torrentxAvailable(env))return error("TorrentX candidate unavailable.",503)'),
+    }.items():
+        source = ROOT / path
+        if source.is_file():
+            for marker in markers:
+                if marker not in source.read_text(encoding="utf8"):
+                    fail("TorrentX conditional activation guard missing: " + marker)
+
+
 def main() -> int:
     for required in (CONFIG_PATH, STATE_PATH, AGENTS_PATH, ANDROID_GRADLE):
         require_file(required)
@@ -1851,6 +1892,7 @@ def main() -> int:
         check_eztv_residential_gateway(config)
         check_all_provider_recovery(config)
         check_shared_magnetra_gateway(config)
+        check_torrentx_candidate(config)
 
     if ERRORS:
         print("Project invariant check FAILED:", file=sys.stderr)

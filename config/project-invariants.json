@@ -1,5 +1,27 @@
 {
   "schema_version": 1,
+  "torrentx_candidate_2026_12_12": {
+    "upstream_commit": "4d169eb8cb51395f34c8eb3ddb5be2c981368193",
+    "upstream_version": "0.4.6",
+    "source": "btdigg",
+    "loopback": "127.0.0.1:9696",
+    "route": "/v1/torrentx/search",
+    "activation_flag": "MAGNETRA_TORRENTX_ENABLED",
+    "default_enabled": false,
+    "no_automatic_fallback_or_retry": true,
+    "durable_cooldown_candidate": true,
+    "rock64_gateway_install_owner_verified": true,
+    "rock64_gateway_live_magnets_verified": 10,
+    "rock64_gateway_live_ms": 3072,
+    "candidate_pwa_visible_count": 11,
+    "candidate_pwa_requires_server_advertisement": true,
+    "candidate_only_search_path": "/api/torrentx/search",
+    "stage_workflow": ".github/workflows/magnetra-torrentx-stage-20261212.yml",
+    "stage_manual_action": "STAGE_TEST_TORRENTX_0",
+    "stage_retains_old_at_100": true,
+    "stage_single_benign_probe": true,
+    "production_activated": false
+  },
   "project": {
     "product_name": "AlexLab Magnetra",
     "repository": "Zuzuitu/AlexLab-Magnetra",
@@ -110,7 +132,8 @@
       ".github/workflows/magnetra-curated-11-version-only-resume-20261025.yml",
       ".github/workflows/magnetra-btdigg-tpb-guarded-production-20261025.yml",
       ".github/workflows/magnetra-tpb-429-guarded-production-20261027.yml",
-      ".github/workflows/magnetra-home-tpb-serial-guarded-production-20261027.yml"
+      ".github/workflows/magnetra-home-tpb-serial-guarded-production-20261027.yml",
+      ".github/workflows/magnetra-torrentx-stage-20261212.yml"
     ],
     "allowed_cron_expressions": [],
     "handoff_document": "docs/NEXT_CHAT_HANDOFF.md",
@@ -515,7 +538,8 @@
     "allowed_provider_paths": [
       "/v1/eztvx/torrents",
       "/v1/oxtorrent/html",
-      "/v1/torrent9/html"
+      "/v1/torrent9/html",
+      "/v1/torrentx/search"
     ],
     "worker_activated": true,
     "dispatcher_code_staged": true,

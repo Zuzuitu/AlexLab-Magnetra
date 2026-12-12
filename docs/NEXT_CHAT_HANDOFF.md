@@ -1,3 +1,33 @@
+## 12 DEC 2026 — TorrentX manual stage-only gate
+
+Manual workflow requires exact reviewed main SHA and STAGE_TEST_TORRENTX_0. It rechecks historical 313 baseline 4543f6fb-0fae-4794-91c0-1bc2cac0ad1f@100 / a970b495-6362-4535-8239-49892869bf59@0 from release run 47677364347 before writes, retains existing production at 100%, uploads immutable candidate with flag enabled, installs it at 0%, validates bindings, assets, version-selected health/catalog and exactly one benign Ubuntu 24.04 query. Fresh attributable results and matching magnet identities required; no retries, cached acceptance, production promotion or WAF/DNS/Rock64 changes. Offline tests required; stage not yet executed. Manual promotion remains separate.
+
+---
+
+## 12 DEC 2026 — TorrentX initial selection regression correction
+
+CI run 49010117090 on f976652 passed 295/296 Node tests. The only failure was the fresh-install default selection: the state was initialized before the candidate capability was advertised. Fix: initialize from the updated preferred list only when no saved selection exists. Explicit empty and existing selections remain unchanged. Candidate stays disabled by default; no production traffic changes or Rock64 writes. Re-run all CI before merging.
+
+---
+
+## 12 DEC 2026 — Physical TorrentX gateway acceptance PASS; conditional PWA candidate
+
+Owner supplied Rock64 preflight: installed old 8798 Git blob c3b30cbc097df080149ef8cb095065bc1f0f278b, DynamicUser=yes, no drop-ins, local 9696 healthy. Pinned PR #315 commit 22a69c03fc5208b7bfce6e068ef6217b41348b9c installed three candidate files, isolated credentials via two service drop-ins, durable state under /var/lib/magnetra-torrentx, backup /var/backups/magnetra-torrentx.a6wD0nfu. Both service restarts and all nine auth/invalid-query health checks PASS; independent 8796 and 8797 still 401. One subsequent genuine local 8798→9696→original BTDigg Ubuntu 24.04 sample returned HTTP 200, 3072 ms, 10 rows and 10 matching BTIH magnet identities, peak 30957568 bytes, CPU temp 59.09 C. No source retries, no secret exposure, no production deployment. Cloudflare Security Events confirmed exact earlier direct 403 was Browser Integrity Check BLOCK of Python-urllib/3.13 GET /healthz (Ray a68e9b4e8d7ff483). No WAF change. Current Worker-to-gateway candidate remains unverified.
+
+New PWA/Worker source candidate conditionally restores ONLY BTDigg when server catalog advertises torrentx-candidate, with first picker priority and new-install default; retains existing saved choices and explicit empty selection. Default/legacy stays 10 visible/36 hidden; flagged candidate 11 visible/35 hidden, all 46 adapter IDs preserved. Dedicated /api/torrentx/search denies absent flag or wrong provider; previous Worker returns 404 for this path, so mixed canary versions cannot silently initiate legacy Chromium searches. Candidate uses one explicit request, no Chromium retry or viewer. Existing app.js is network-first under current v15 SW; no asset set changes. Prior historical v12 release protection remains exact, with offline historical fixture test corrected to verify current mismatch fail-closed. Next gate: GitHub CI, immutable zero-percent candidate staging and one explicit bounded original-source search through actual Worker. No active production traffic, no Chromium retirement, no iPhone physical acceptance yet.
+
+---
+
+## 12 DEC 2026 — TorrentX BTDigg candidate (source only, owner Rock64 evidence)
+
+Owner prefers TorrentX as the future primary engine, BTDigg first, keeping the existing PWA and legacy engine available for explicit rollback. Owner installed separate Node 22.24.0 (global Node 20.19.2 untouched) and TorrentX 0.4.6 pinned commit 4d169eb8cb51395f34c8eb3ddb5be2c981368193. Owner-reported offline mock PASS; one real benign Ubuntu 24.04 request HTTP 200 / 10 parsed rows / 805 ms; local pilot API HTTP 200 / 10 rows / 751 ms / peak 32194560 bytes. The separately installed permanent loopback service magnetra-torrentx.service on 9696 is enabled/active, auth tests 401/401/400 PASS, RSS/cgroup memory sample 29327360 bytes. No live permanent authenticated search was proven yet; the two live samples used the earlier isolated pilot. Rock64 experienced a reboot or freeze around compilation, root cause not established, persistent stability log stale; avoid compiling on device.
+
+Owner verified 8796/8797/8798/9696 listening, shared 8798 authenticated local health HTTP 200. Direct HTTPS health from Rock64 returned 403 text/plain, Server cloudflare, CF-Mitigated absent, CF-Ray a68e9b4e8d7ff483-MXP. Exact Cloudflare rule and current Worker-to-gateway status are UNVERIFIED; historical authenticated shared gateway E2E is not proof of current reachability. Installed 8798 source SHA256 28a8a69ffea04ec578c5bf50b500d7076037a1b7eae8df55f399b4733931a49c.
+
+Candidate code adds optional fixed 8798 /v1/torrentx/search relay with a separate systemd-loaded local credential, bounded JSON Worker adapter selected only by explicit MAGNETRA_TORRENTX_ENABLED=1, and durable cooldown API candidate. No automatic fallback/retry, no CAPTCHA workaround, no new tunnel, no WAF/DNS changes. Preserve original 46 provider IDs, picker rules, relevance, Flud, Android, legacy BTDigg and other services. Cache separated from legacy BTDigg. Candidate remains code-only: no new files installed on Rock64, no new flag/binding, no merge/deployment or production traffic change. See docs/TORRENTX_CANDIDATE.md. Only one BTDigg adapter integrated at this stage, not the complete TorrentX engine. Next: offline CI, guarded local installation/rollback and authenticated candidate Worker health + one benign source search before any promotion; no old Chromium deletion before iPhone acceptance.
+
+---
+
 ## 18 NOV 2026 — RECAPTCHA CHECKBOX REACHABILITY AND ASYNC-LOAD FIX (PR #307)
 
 LIVE REPRO: owner searched a new title (Deep Water) from a previously accepted BTDigg tab, but the iPhone PWA returned human-verification-required. The same persistent Chromium's single BTDigg page visibly displayed "One more step" and Google's "I'm not a robot" checkbox. This does NOT prove a Playwright click occurred. The original PR #302 code could skip the actual anchor if a pre-created image-challenge bframe existed but was HIDDEN, or the asynchronous Google iframe had not mounted at the instant the search ended. There was no sanitized click diagnostic to distinguish these outcomes.

@@ -26,6 +26,7 @@ PINNED_ROOT = Path(__file__).resolve().parent
 if str(PINNED_ROOT) not in sys.path:
     sys.path.insert(0, str(PINNED_ROOT))
 from magnetra_html_egress import HtmlEgress
+from torrentx_gateway import TorrentXBackend
 
 BIND = "127.0.0.1"
 PORT = 8798
@@ -40,7 +41,7 @@ MAGNET = re.compile(r"^magnet:\?xt=urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})(?:&|$)
 
 # Fixed route registry: adding an indexer means code review + real provider
 # search/detail evidence, never a client-specified URL or host.
-ROUTES = frozenset({"/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html"})
+ROUTES = frozenset({"/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html", "/v1/torrentx/search"})
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -120,7 +121,7 @@ class EZTVBackend:
             return 504, b""
 
 
-def handler_class(hub_token: str, eztv: EZTVBackend, html=None):
+def handler_class(hub_token: str, eztv: EZTVBackend, html=None, torrentx=None):
     if not TOKEN.fullmatch(hub_token):
         raise ValueError("invalid central gateway credential")
 
@@ -131,12 +132,14 @@ def handler_class(hub_token: str, eztv: EZTVBackend, html=None):
         def log_message(self, fmt, *args):
             return  # no request URL, IMDb, tokens, response details in journald
 
-        def reply(self, code: int, body: bytes = b"", content_type="application/json"):
+        def reply(self, code: int, body: bytes = b"", content_type="application/json", retry_after=None):
             self.send_response(code)
             self.send_header("content-type", content_type)
             self.send_header("cache-control", "private, no-store")
             self.send_header("x-content-type-options", "nosniff")
             self.send_header("content-length", str(len(body)))
+            if isinstance(retry_after, str) and re.fullmatch(r"[0-9]{1,12}", retry_after):
+                self.send_header("Retry-After", retry_after)
             self.end_headers()
             if body:
                 self.wfile.write(body)
@@ -158,6 +161,16 @@ def handler_class(hub_token: str, eztv: EZTVBackend, html=None):
                 args = parse_qs(parts.query, strict_parsing=True, keep_blank_values=True)
             except ValueError:
                 return self.reply(400)
+            if parts.path == "/v1/torrentx/search":
+                if torrentx is None:
+                    return self.reply(503)
+                if set(args) != {"q"} or len(args["q"]) != 1:
+                    return self.reply(400)
+                query = args["q"][0]
+                if not 2 <= len(query) <= 180 or query != query.strip() or re.search(r"[\x00-\x1f\x7f]", query):
+                    return self.reply(400)
+                status, body, retry_after = torrentx.fetch(query)
+                return self.reply(status, body, retry_after=retry_after)
             if parts.path != "/v1/eztvx/torrents":
                 if html is None:
                     return self.reply(503)
@@ -223,7 +236,8 @@ def main():
     if hmac.compare_digest(hub_token, eztv_token):
         raise SystemExit("Central gateway token must differ from existing EZTV token")
     server = LimitedHTTPServer((BIND, PORT),
-                               handler_class(hub_token, EZTVBackend(eztv_token), HtmlEgress()))
+                               handler_class(hub_token, EZTVBackend(eztv_token), HtmlEgress(),
+                                             TorrentXBackend.from_credentials()))
     try:
         server.serve_forever(poll_interval=0.5)
     finally:
