@@ -1848,6 +1848,16 @@ def check_torrentx_candidate(config: dict) -> None:
         "stage_manual_action": "STAGE_TEST_TORRENTX_0",
         "stage_retains_old_at_100": True,
         "stage_single_benign_probe": True,
+        "stage_verified_run": 49011208149,
+        "stage_verified_source": "afc92d76c72bcca2cc945d55ca88d0508613b9be",
+        "stage_verified_version": "84e909c2-9a76-4a60-b023-3e5d988867de",
+        "stage_verified_live_magnets": 5,
+        "stage_verified_live_ms": 2880,
+        "stage_verified_node_tests": 296,
+        "promotion_rollback_version": "4543f6fb-0fae-4794-91c0-1bc2cac0ad1f",
+        "promotion_workflow": ".github/workflows/magnetra-torrentx-promote-20261212.yml",
+        "promotion_action": "PROMOTE_TORRENTX_84E909C2",
+        "promotion_no_new_upload_or_source_probe": True,
     }.items():
         require_equal(candidate.get(key), value, "torrentx_candidate." + key)
     for filename in ("rock64/torrentx-api.mjs", "rock64/torrentx_gateway.py",
@@ -1856,9 +1866,22 @@ def check_torrentx_candidate(config: dict) -> None:
                      "docs/TORRENTX_CANDIDATE.md",
                      "scripts/stage_torrentx_candidate_20261212.py",
                      "scripts/test_stage_torrentx_candidate_20261212.py",
-                     ".github/workflows/magnetra-torrentx-stage-20261212.yml"):
+                     ".github/workflows/magnetra-torrentx-stage-20261212.yml",
+                     "scripts/promote_torrentx_verified_20261212.py",
+                     "scripts/test_promote_torrentx_verified_20261212.py",
+                     ".github/workflows/magnetra-torrentx-promote-20261212.yml"):
         require_file(ROOT / filename)
     for path, markers in {
+        ".github/workflows/magnetra-torrentx-promote-20261212.yml": (
+            "workflow_dispatch:", "github.ref == 'refs/heads/main'", "default: CANCEL",
+            "PROMOTE_TORRENTX_84E909C2", "RESTORE_MAGNETRA_4543F6FB",
+            "group: magnetra-production-traffic-change", "test_promote_torrentx_verified_20261212.py"),
+        "scripts/promote_torrentx_verified_20261212.py": (
+            'REVIEWED = "afc92d76c72bcca2cc945d55ca88d0508613b9be"',
+            'NEW = "84e909c2-9a76-4a60-b023-3e5d988867de"',
+            'OLD = "4543f6fb-0fae-4794-91c0-1bc2cac0ad1f"',
+            "known_split(ZERO)", "DEPLOYED_SOURCE_CHANGED_AFTER_STAGE",
+            "ROLLBACK_REFUSED_UNKNOWN_SPLIT", "verify_health(None, True)"),
         "web/app.js": ('engine==="torrentx-candidate"', 'hiddenIndexerIds.delete("btdigg")',
                        'useTorrentX?"/api/torrentx/search":"/api/search"', 'id==="btdigg"&&!useTorrentX'),
         "worker/src/index.mjs": ('url.pathname==="/api/torrentx/search"', 'if(forceTorrentx)',

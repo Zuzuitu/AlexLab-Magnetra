@@ -1,0 +1,58 @@
+# Only the already verified immutable candidate. No upload or source probes.
+name: Magnetra TorrentX - Publish Verified Version
+on:
+  pull_request:
+    paths:
+      - scripts/promote_torrentx_verified_20261212.py
+      - scripts/test_promote_torrentx_verified_20261212.py
+      - .github/workflows/magnetra-torrentx-promote-20261212.yml
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Publish verified TorrentX version or restore previous Magnetra version"
+        type: choice
+        required: true
+        default: CANCEL
+        options:
+          - CANCEL
+          - PROMOTE_TORRENTX_84E909C2
+          - RESTORE_MAGNETRA_4543F6FB
+permissions:
+  contents: read
+concurrency:
+  group: magnetra-production-traffic-change
+  cancel-in-progress: false
+jobs:
+  offline-release:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/check-project-invariants.py
+      - run: python3 -m unittest discover -s scripts -p 'test_promote_torrentx_verified_20261212.py' -v
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.action != 'CANCEL'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/check-project-invariants.py
+      - run: python3 -m unittest discover -s scripts -p 'test_promote_torrentx_verified_20261212.py' -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Confirm provider and PWA contracts
+        run: node --test worker/test/*.test.mjs
+      - name: Promote or restore pinned immutable versions
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TORRENTX_RELEASE_ACTION: ${{ inputs.action }}
+        run: python3 scripts/promote_torrentx_verified_20261212.py

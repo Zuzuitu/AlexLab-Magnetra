@@ -20,6 +20,16 @@
     "stage_manual_action": "STAGE_TEST_TORRENTX_0",
     "stage_retains_old_at_100": true,
     "stage_single_benign_probe": true,
+    "stage_verified_run": 49011208149,
+    "stage_verified_source": "afc92d76c72bcca2cc945d55ca88d0508613b9be",
+    "stage_verified_version": "84e909c2-9a76-4a60-b023-3e5d988867de",
+    "stage_verified_live_magnets": 5,
+    "stage_verified_live_ms": 2880,
+    "stage_verified_node_tests": 296,
+    "promotion_rollback_version": "4543f6fb-0fae-4794-91c0-1bc2cac0ad1f",
+    "promotion_workflow": ".github/workflows/magnetra-torrentx-promote-20261212.yml",
+    "promotion_action": "PROMOTE_TORRENTX_84E909C2",
+    "promotion_no_new_upload_or_source_probe": true,
     "production_activated": false
   },
   "project": {
@@ -133,7 +143,8 @@
       ".github/workflows/magnetra-btdigg-tpb-guarded-production-20261025.yml",
       ".github/workflows/magnetra-tpb-429-guarded-production-20261027.yml",
       ".github/workflows/magnetra-home-tpb-serial-guarded-production-20261027.yml",
-      ".github/workflows/magnetra-torrentx-stage-20261212.yml"
+      ".github/workflows/magnetra-torrentx-stage-20261212.yml",
+      ".github/workflows/magnetra-torrentx-promote-20261212.yml"
     ],
     "allowed_cron_expressions": [],
     "handoff_document": "docs/NEXT_CHAT_HANDOFF.md",
