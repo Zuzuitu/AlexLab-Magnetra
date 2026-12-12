@@ -1,5 +1,17 @@
 {
   "schema_version": 1,
+  "torrentx_candidate_2026_12_12": {
+    "upstream_commit": "4d169eb8cb51395f34c8eb3ddb5be2c981368193",
+    "upstream_version": "0.4.6",
+    "source": "btdigg",
+    "loopback": "127.0.0.1:9696",
+    "route": "/v1/torrentx/search",
+    "activation_flag": "MAGNETRA_TORRENTX_ENABLED",
+    "default_enabled": false,
+    "no_automatic_fallback_or_retry": true,
+    "durable_cooldown_candidate": true,
+    "production_activated": false
+  },
   "project": {
     "product_name": "AlexLab Magnetra",
     "repository": "Zuzuitu/AlexLab-Magnetra",
@@ -515,7 +527,8 @@
     "allowed_provider_paths": [
       "/v1/eztvx/torrents",
       "/v1/oxtorrent/html",
-      "/v1/torrent9/html"
+      "/v1/torrent9/html",
+      "/v1/torrentx/search"
     ],
     "worker_activated": true,
     "dispatcher_code_staged": true,

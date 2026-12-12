@@ -10,7 +10,9 @@ import {filterRelevance,planSearchQuery} from "./query-relevance.mjs";
 import {sourceQueryFor,sourceQueryModeFor,CURATED_EXACT_PROVIDER_IDS} from "./search-query-policy.mjs";
 import {partitionReleases,releaseFallbackIntent} from "./release-fallback.mjs";
 import {rock64BTDiggFetcher} from "./btdigg-rock64.mjs";
-import {verifiedSourceCache} from "./verified-source-cache.mjs";
+import {verifiedSourceCache,createVerifiedSourceCache} from "./verified-source-cache.mjs";
+import {rock64TorrentXSearcher} from "./torrentx-rock64.mjs";
+const torrentxCache=createVerifiedSourceCache();
 import {rock64EZTVFetcher} from "./eztv-rock64.mjs";
 import {rock64HtmlFetcher} from "./html-rock64.mjs";
 
@@ -40,9 +42,10 @@ async function getSearch(url,env) {
  if(ids.some(id=>!hasAdapter(id)))return error("One or more selected providers are not ported yet.");
  // BTDigg and EZTV use independent opt-in private fixed-origin gateways;
  // the other 44 adapters and the Flud relay keep their existing transport.
- let btdiggFetcher,eztvFetcher,htmlFetchers={};
+ let btdiggFetcher,eztvFetcher,torrentxSearcher,htmlFetchers={};
  try{
-  btdiggFetcher=ids.includes("btdigg")?rock64BTDiggFetcher(env):null;
+  torrentxSearcher=ids.includes("btdigg")?rock64TorrentXSearcher(env):null;
+  btdiggFetcher=ids.includes("btdigg")&&!torrentxSearcher?rock64BTDiggFetcher(env):null;
   eztvFetcher=ids.includes("eztvx")?rock64EZTVFetcher(env):null;
   for(const id of ["oxtorrent","torrent9"])
    if(ids.includes(id))htmlFetchers[id]=rock64HtmlFetcher(id,env);
@@ -60,8 +63,10 @@ async function getSearch(url,env) {
         id==="eztvx"&&eztvFetcher?eztvFetcher:htmlFetchers[id]||fetch;
        // One provider request, preserving all supplied release terms for
        // each of the 11 curated indexers. Original strict filter is universal.
-       const {items:found,cache}=await verifiedSourceCache.search(id,providerQuery,category,
-         ()=>searchProvider(id,providerQuery,category,sourceFetch));
+       const useTorrentX=id==="btdigg"&&torrentxSearcher;
+       const selectedCache=useTorrentX?torrentxCache:verifiedSourceCache;
+       const {items:found,cache}=await selectedCache.search(id,providerQuery,category,
+         ()=>useTorrentX?torrentxSearcher(providerQuery,category):searchProvider(id,providerQuery,category,sourceFetch));
        // Alternative groups are a PWA-owner feature for the 11 curated
        // indexers only. Preserve the original strict relevance contract
        // for the other 35 legacy/API adapters.
@@ -231,7 +236,7 @@ async function companion(request,action,env){
 export default {
  async fetch(request,env){
    const url=new URL(request.url);
-   if(url.pathname==="/api/health" && request.method==="GET")return json({ok:true,product:"AlexLab Magnetra",ported:PROVIDERS.filter(x=>x.ported).length,total:PROVIDERS.length});
+   if(url.pathname==="/api/health" && request.method==="GET")return json({ok:true,product:"AlexLab Magnetra",ported:PROVIDERS.filter(x=>x.ported).length,total:PROVIDERS.length,...(env?.MAGNETRA_TORRENTX_ENABLED==="1"?{btdiggEngine:"torrentx-candidate"}:{})});
    if(url.pathname==="/api/providers" && request.method==="GET")return json({providers:PROVIDERS.map(p=>({...p,lastAudit:auditFor(p.id),recovery:recoveryFor(p.id)})),audit:{observedAt:SOURCE_AUDIT.observedAt,query:SOURCE_AUDIT.query,workflowRunId:SOURCE_AUDIT.workflowRunId}});
    if(url.pathname==="/api/recovery-plan" && request.method==="GET")return json({summary:recoverySummary(),providers:recoveryPlan()});
    if(url.pathname==="/api/search" && request.method==="GET")return getSearch(url,env);

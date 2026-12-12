@@ -60,7 +60,7 @@ class GatewayTests(unittest.TestCase):
     def test_allowlist_and_loopback_only(self):
         self.assertEqual(hub.BIND, "127.0.0.1")
         self.assertEqual(hub.PORT, 8798)
-        self.assertEqual(hub.ROUTES, frozenset({"/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html"}))
+        self.assertEqual(hub.ROUTES, frozenset({"/v1/eztvx/torrents", "/v1/oxtorrent/html", "/v1/torrent9/html", "/v1/torrentx/search"}))
         self.assertEqual(hub.EZTV_UPSTREAM, "http://127.0.0.1:8797/v1/torrents")
         self.assertLessEqual(hub.MAX_THREADS, 8)
         self.assertLessEqual(hub.MAX_BYTES, 1_000_000)
