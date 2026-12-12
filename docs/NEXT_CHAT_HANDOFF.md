@@ -1,3 +1,9 @@
+## 12 DEC 2026 — TorrentX manual stage-only gate
+
+Manual workflow requires exact reviewed main SHA and STAGE_TEST_TORRENTX_0. It rechecks historical 313 baseline 4543f6fb-0fae-4794-91c0-1bc2cac0ad1f@100 / a970b495-6362-4535-8239-49892869bf59@0 from release run 47677364347 before writes, retains existing production at 100%, uploads immutable candidate with flag enabled, installs it at 0%, validates bindings, assets, version-selected health/catalog and exactly one benign Ubuntu 24.04 query. Fresh attributable results and matching magnet identities required; no retries, cached acceptance, production promotion or WAF/DNS/Rock64 changes. Offline tests required; stage not yet executed. Manual promotion remains separate.
+
+---
+
 ## 12 DEC 2026 — TorrentX initial selection regression correction
 
 CI run 49010117090 on f976652 passed 295/296 Node tests. The only failure was the fresh-install default selection: the state was initialized before the candidate capability was advertised. Fix: initialize from the updated preferred list only when no saved selection exists. Explicit empty and existing selections remain unchanged. Candidate stays disabled by default; no production traffic changes or Rock64 writes. Re-run all CI before merging.

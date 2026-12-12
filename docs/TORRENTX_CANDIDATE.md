@@ -29,3 +29,7 @@ The tests use local fixtures only. Do not query BTDigg during CI.
 ## Physical gateway acceptance and UI candidate
 
 Owner verified the pinned local installation, auth and durable state checks, and 10/10 source-owned magnet identities through 8798→9696 in 3072 ms. Browser Integrity Check was confirmed as the earlier direct diagnostic 403; leave WAF unchanged. Conditional PWA catalog capability exposes BTDigg only with an enabled, credentialed candidate, preserves the other 35 hidden IDs and 46 API adapters. Candidate uses dedicated /api/torrentx/search; no automatic Chromium retry/fallback. Existing saved choices are not overwritten. Production and iPhone acceptance remain pending.
+
+## Manual stage-and-test
+
+After CI and merge, select Magnetra TorrentX - Stage and Test (0% traffic), branch main, action STAGE_TEST_TORRENTX_0, reviewed_source = exact reviewed main SHA. The stage must verify existing baseline, bindings and assets and one fresh original-source Ubuntu sample while current production remains 100%. Success prints TORRENTX_STAGED_VERIFIED and TORRENTX_WORKER_LIVE_PASS. Do not rerun blindly after any error; inspect the actual split. Promotion is separate.

@@ -1844,12 +1844,19 @@ def check_torrentx_candidate(config: dict) -> None:
         "candidate_pwa_visible_count": 11,
         "candidate_pwa_requires_server_advertisement": True,
         "candidate_only_search_path": "/api/torrentx/search",
+        "stage_workflow": ".github/workflows/magnetra-torrentx-stage-20261212.yml",
+        "stage_manual_action": "STAGE_TEST_TORRENTX_0",
+        "stage_retains_old_at_100": True,
+        "stage_single_benign_probe": True,
     }.items():
         require_equal(candidate.get(key), value, "torrentx_candidate." + key)
     for filename in ("rock64/torrentx-api.mjs", "rock64/torrentx_gateway.py",
                      "rock64/test_torrentx_gateway.py", "worker/src/torrentx-rock64.mjs",
                      "worker/test/torrentx-rock64.test.mjs", "worker/test/torrentx-local-api.test.mjs",
-                     "docs/TORRENTX_CANDIDATE.md"):
+                     "docs/TORRENTX_CANDIDATE.md",
+                     "scripts/stage_torrentx_candidate_20261212.py",
+                     "scripts/test_stage_torrentx_candidate_20261212.py",
+                     ".github/workflows/magnetra-torrentx-stage-20261212.yml"):
         require_file(ROOT / filename)
     for path, markers in {
         "web/app.js": ('engine==="torrentx-candidate"', 'hiddenIndexerIds.delete("btdigg")',
