@@ -75,6 +75,18 @@ const previousPreferred=["knaben","torrentscsv","thepiratebay","internetarchive"
 // Owner correction: restore 34 formerly hidden PWA IDs and additionally hide SubsPlease.
 // 10 curated visible sources; original 46 backend/Android adapters remain intact.
 const hiddenIndexerIds=new Set(["anirena","btdigg","bitsearch","extdotto","eztvx","filemood","limetorrents","nyaasi","1337x","tokyotoshokan","torrentdatabase","torrentdownloadinfo","torrentdownloads","torrentkitty","uindex","xxxclub","torrentz","animetosho","mikanproject","bangumimoe","btsow","dmhy","linuxtracker","mypornclub","nekobt","sukebeinyaa","ytsmx","anilibria","blueroms","epublibre","megapeer","rutorinfo","xxxtracker","fitgirlrepacks","subsplease","audiobookbay"]);
+// Default deployment retains the owner-paused BTDigg picker. Only a
+// server-advertised candidate enables it; never infer readiness from storage.
+let torrentxAvailable=false;
+function applyTorrentxAvailability(engine){
+ torrentxAvailable=engine==="torrentx-candidate";
+ const remove=(values)=>{const index=values.indexOf("btdigg");if(index>=0)values.splice(index,1);};
+ remove(preferred);remove(priorityIndexerIds);
+ if(torrentxAvailable){
+  hiddenIndexerIds.delete("btdigg");
+  preferred.unshift("btdigg");priorityIndexerIds.unshift("btdigg");
+ }else hiddenIndexerIds.add("btdigg");
+}
 const RESULTS_PER_PAGE=50;
 const BTDIGG_MIN_GAP_MS=30_000;
 // Preserve the primary indexer after a genuine 429 without automatic retries.
@@ -226,7 +238,7 @@ function localizeBTDiggVerification(){
   ["btdiggVerificationClose","Close verification"]
  ];
  for(const [id,key] of labels)$(id).textContent=tr(key);
- $("btdiggVerificationRetry").hidden=btdiggVerificationMode!=="captcha"||hiddenIndexerIds.has("btdigg");
+ $("btdiggVerificationRetry").hidden=torrentxAvailable||btdiggVerificationMode!=="captcha"||hiddenIndexerIds.has("btdigg");
 }
 function openBTDiggVerification(mode="captcha"){
  btdiggVerificationMode=mode==="refusal"?"refusal":"captcha";
@@ -270,6 +282,7 @@ function finishBTDiggVerification(retry){
  const allowed=retry&&btdiggVerificationMode==="captcha";
  disconnectBTDiggViewer();
  closeDialog("btdiggVerificationDialog");
+ if(torrentxAvailable)return;
  // Explicit tap only, no polling, CAPTCHAs or automatic provider requests.
  if(allowed&&!hiddenIndexerIds.has("btdigg")){
   if(state.searching){toast(tr("A search is already running."));return;}
@@ -744,7 +757,7 @@ function renderProviderErrors(failures,warnings=[]){
    a.href=link;a.target="_blank";a.rel="noopener noreferrer";
    entry.append(a);
   }
-  if(failure.provider==="btdigg"&&
+  if(failure.provider==="btdigg"&&!torrentxAvailable&&
     ["BTDIGG_CAPTCHA_REQUIRED","BTDIGG_VISIBLE_REFUSAL"].includes(failure.code)){
    const action=el("button","secondary btdigg-verify-action",
     tr(failure.code==="BTDIGG_VISIBLE_REFUSAL"
@@ -845,7 +858,8 @@ async function search(){
     const index=next++;
     if(index>=ids.length)return;
     const id=ids[index];
-    const url=new URL("/api/search",location.origin);
+    const useTorrentX=id==="btdigg"&&torrentxAvailable;
+    const url=new URL(useTorrentX?"/api/torrentx/search":"/api/search",location.origin);
     url.searchParams.set("q",query);url.searchParams.set("category",category);
     url.searchParams.set("providers",id);
     if(id==="btdigg"&&btdiggCooldownRemainingMs()>0){
@@ -859,7 +873,7 @@ async function search(){
       // Stamp the outgoing request, not its eventual response.
       recordBTDiggRequestDispatch();
      }
-     const data=id==="btdigg"
+     const data=id==="btdigg"&&!useTorrentX
       ?await fetchBTDiggWithOneGuardedNewTab(url.pathname+url.search,query,controller.signal)
       :await api(url.pathname+url.search,{signal:controller.signal});
      if(controller.signal.aborted)return;
@@ -1052,7 +1066,8 @@ function init(){
    $("companionDevice").value="";$("companionToken").value="";$("companionAuto").checked=false;
    updatePairChip(tr("Flud Companion · Not paired"));toast(tr("Pairing removed from this browser."));
  });
- api("/api/providers").then(({providers,audit})=>{
+ api("/api/providers").then(({providers,audit,btdiggEngine})=>{
+  applyTorrentxAvailability(btdiggEngine);
   state.providers=providers;state.audit=audit||null;
   chooseProviders();renderProviders();
   $("notice").textContent=tr("Ready. {n} sources available.",{n:selectableProviders().length});

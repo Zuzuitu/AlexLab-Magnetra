@@ -61,6 +61,10 @@ function mapRows(data,q,category){
  return rows;
 }
 
+export function torrentxAvailable(env){
+ return env?.MAGNETRA_TORRENTX_ENABLED==="1"&&typeof env.MAGNETRA_GATEWAY_TOKEN==="string"&&SECRET.test(env.MAGNETRA_GATEWAY_TOKEN);
+}
+
 export function rock64TorrentXSearcher(env,transport=fetch){
  if(env?.MAGNETRA_TORRENTX_ENABLED!=="1")return null;
  const secret=env?.MAGNETRA_GATEWAY_TOKEN;

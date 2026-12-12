@@ -11,7 +11,7 @@ import {sourceQueryFor,sourceQueryModeFor,CURATED_EXACT_PROVIDER_IDS} from "./se
 import {partitionReleases,releaseFallbackIntent} from "./release-fallback.mjs";
 import {rock64BTDiggFetcher} from "./btdigg-rock64.mjs";
 import {verifiedSourceCache,createVerifiedSourceCache} from "./verified-source-cache.mjs";
-import {rock64TorrentXSearcher} from "./torrentx-rock64.mjs";
+import {rock64TorrentXSearcher,torrentxAvailable} from "./torrentx-rock64.mjs";
 const torrentxCache=createVerifiedSourceCache();
 import {rock64EZTVFetcher} from "./eztv-rock64.mjs";
 import {rock64HtmlFetcher} from "./html-rock64.mjs";
@@ -29,7 +29,7 @@ async function safeBody(request,max=15000){
   if(t.length>max)throw Error("request too large");
   return JSON.parse(t);
 }
-async function getSearch(url,env) {
+async function getSearch(url,env,forceTorrentx=false) {
  const q=url.searchParams.get("q")||"";
  if(q.trim().length<2||q.length>180)return error("Query must contain 2–180 characters.");
  const plan=planSearchQuery(q);
@@ -40,6 +40,12 @@ async function getSearch(url,env) {
  if(ids.length>46||ids.length===0||new Set(ids).size!==ids.length)return error("Choose 1–46 distinct providers.");
  if(ids.some(id=>!PROVIDER_MAP.has(id)))return error("Unknown provider.");
  if(ids.some(id=>!hasAdapter(id)))return error("One or more selected providers are not ported yet.");
+ // A dedicated endpoint prevents stale/canary PWA assets from dispatching
+ // legacy Chromium searches when the intended TorrentX version is unavailable.
+ if(forceTorrentx){
+  if(ids.length!==1||ids[0]!=="btdigg")return error("TorrentX only supports BTDigg.",400);
+  if(!torrentxAvailable(env))return error("TorrentX candidate unavailable.",503);
+ }
  // BTDigg and EZTV use independent opt-in private fixed-origin gateways;
  // the other 44 adapters and the Flud relay keep their existing transport.
  let btdiggFetcher,eztvFetcher,torrentxSearcher,htmlFetchers={};
@@ -236,9 +242,10 @@ async function companion(request,action,env){
 export default {
  async fetch(request,env){
    const url=new URL(request.url);
-   if(url.pathname==="/api/health" && request.method==="GET")return json({ok:true,product:"AlexLab Magnetra",ported:PROVIDERS.filter(x=>x.ported).length,total:PROVIDERS.length,...(env?.MAGNETRA_TORRENTX_ENABLED==="1"?{btdiggEngine:"torrentx-candidate"}:{})});
-   if(url.pathname==="/api/providers" && request.method==="GET")return json({providers:PROVIDERS.map(p=>({...p,lastAudit:auditFor(p.id),recovery:recoveryFor(p.id)})),audit:{observedAt:SOURCE_AUDIT.observedAt,query:SOURCE_AUDIT.query,workflowRunId:SOURCE_AUDIT.workflowRunId}});
+   if(url.pathname==="/api/health" && request.method==="GET")return json({ok:true,product:"AlexLab Magnetra",ported:PROVIDERS.filter(x=>x.ported).length,total:PROVIDERS.length,...(torrentxAvailable(env)?{btdiggEngine:"torrentx-candidate"}:{})});
+   if(url.pathname==="/api/providers" && request.method==="GET")return json({providers:PROVIDERS.map(p=>({...p,lastAudit:auditFor(p.id),recovery:recoveryFor(p.id)})),audit:{observedAt:SOURCE_AUDIT.observedAt,query:SOURCE_AUDIT.query,workflowRunId:SOURCE_AUDIT.workflowRunId},...(torrentxAvailable(env)?{btdiggEngine:"torrentx-candidate"}:{})});
    if(url.pathname==="/api/recovery-plan" && request.method==="GET")return json({summary:recoverySummary(),providers:recoveryPlan()});
+   if(url.pathname==="/api/torrentx/search" && request.method==="GET")return getSearch(url,env,true);
    if(url.pathname==="/api/search" && request.method==="GET")return getSearch(url,env);
    if(url.pathname==="/api/resolve" && request.method==="POST")return resolveMagnet(request,env);
    if(url.pathname==="/api/companion/magnet" && request.method==="POST")return companion(request,"magnet",env);

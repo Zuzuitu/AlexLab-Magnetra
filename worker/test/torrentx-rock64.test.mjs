@@ -65,3 +65,38 @@ test("real Worker route keeps BTDigg ID and marks candidate health without old b
   assert.equal(d.results[0].provider,"btdigg");assert.equal(d.results[0].engine,"torrentx");assert.equal(calls,1);
  }finally{globalThis.fetch=original;}
 });
+
+test("dedicated candidate route fails closed if disabled or wrong provider",async()=>{
+ const original=globalThis.fetch;
+ globalThis.fetch=async()=>{throw Error("UNEXPECTED_SOURCE_CALL");};
+ try{
+  const path="https://index.alexlab.media/api/torrentx/search?q=Ubuntu&providers=";
+  const disabled=await worker.fetch(new Request(path+"btdigg"),{});
+  assert.equal(disabled.status,503);
+  const wrong=await worker.fetch(new Request(path+"torrent9"),env);
+  assert.equal(wrong.status,400);
+  const baseline=await worker.fetch(new Request("https://index.alexlab.media/api/providers"),{});
+  assert.equal((await baseline.json()).btdiggEngine,undefined);
+  const active=await worker.fetch(new Request("https://index.alexlab.media/api/providers"),env);
+  const data=await active.json();
+  assert.equal(data.btdiggEngine,"torrentx-candidate");
+  assert.equal(data.providers.length,46);
+ }finally{globalThis.fetch=original;}
+});
+test("dedicated candidate path accepts genuine JSON fixture and has no legacy fallback",async()=>{
+ const original=globalThis.fetch;
+ let calls=0;
+ globalThis.fetch=async(url)=>{
+  calls++;assert.equal(new URL(url).pathname,"/v1/torrentx/search");
+  const query=new URL(url).searchParams.get("q");
+  return reply({...payload(),query,results:[{...record,title:query}]});
+ };
+ try{
+  const url="https://index.alexlab.media/api/torrentx/search?q=Ubuntu%2024.04%20LTS&providers=btdigg";
+  const response=await worker.fetch(new Request(url),env);
+  const data=await response.json();
+  assert.equal(data.errors.length,0);
+  assert.equal(data.results[0]?.engine,"torrentx");
+  assert.equal(calls,1);
+ }finally{globalThis.fetch=original;}
+});

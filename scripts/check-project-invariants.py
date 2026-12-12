@@ -1838,6 +1838,12 @@ def check_torrentx_candidate(config: dict) -> None:
         "route": "/v1/torrentx/search", "activation_flag": "MAGNETRA_TORRENTX_ENABLED",
         "default_enabled": False, "no_automatic_fallback_or_retry": True,
         "durable_cooldown_candidate": True, "production_activated": False,
+        "rock64_gateway_install_owner_verified": True,
+        "rock64_gateway_live_magnets_verified": 10,
+        "rock64_gateway_live_ms": 3072,
+        "candidate_pwa_visible_count": 11,
+        "candidate_pwa_requires_server_advertisement": True,
+        "candidate_only_search_path": "/api/torrentx/search",
     }.items():
         require_equal(candidate.get(key), value, "torrentx_candidate." + key)
     for filename in ("rock64/torrentx-api.mjs", "rock64/torrentx_gateway.py",
@@ -1845,6 +1851,17 @@ def check_torrentx_candidate(config: dict) -> None:
                      "worker/test/torrentx-rock64.test.mjs", "worker/test/torrentx-local-api.test.mjs",
                      "docs/TORRENTX_CANDIDATE.md"):
         require_file(ROOT / filename)
+    for path, markers in {
+        "web/app.js": ('engine==="torrentx-candidate"', 'hiddenIndexerIds.delete("btdigg")',
+                       'useTorrentX?"/api/torrentx/search":"/api/search"', 'id==="btdigg"&&!useTorrentX'),
+        "worker/src/index.mjs": ('url.pathname==="/api/torrentx/search"', 'if(forceTorrentx)',
+                                 'if(!torrentxAvailable(env))return error("TorrentX candidate unavailable.",503)'),
+    }.items():
+        source = ROOT / path
+        if source.is_file():
+            for marker in markers:
+                if marker not in source.read_text(encoding="utf8"):
+                    fail("TorrentX conditional activation guard missing: " + marker)
 
 
 def main() -> int:

@@ -1,6 +1,7 @@
 """Fail-closed, offline checks for the Home logo + TPB serializer guarded release."""
 import inspect
 import os
+import subprocess
 import unittest
 from unittest.mock import patch
 import release_home_tpb_serial_guarded_20261027 as release
@@ -23,8 +24,17 @@ class HomeTPBGuardTests(unittest.TestCase):
         self.assertEqual(release.ACTION,"CONFIRM_MAGNETRA_HOME_TPB_SERIAL_20261027")
 
     def test_execute_actual_reviewed_source_hashes_and_iOS_home_guard(self):
-        cfg=release.source_guard()
-        self.assertEqual(cfg["name"],"alexlab-magnetra")
+        # A retired one-shot release must reject later source revisions;
+        # don't alter the production source_guard or its historical pins.
+        pins={"web/app.js":release.APP_BLOB_SHA,**release.PINNED_BLOBS}
+        actual={path:subprocess.check_output(["git","hash-object",path],cwd=release.ROOT,text=True).strip()
+                for path in pins}
+        if actual==pins:
+            cfg=release.source_guard()
+            self.assertEqual(cfg["name"],"alexlab-magnetra")
+        else:
+            with self.assertRaisesRegex(release.Stop,"REVIEWED_(PWA_)?SOURCE_CHANGED"):
+                release.source_guard()
 
     def test_no_provider_quota_consuming_positive_queries(self):
         code=inspect.getsource(release.release)
@@ -44,7 +54,10 @@ class HomeTPBGuardTests(unittest.TestCase):
     def test_previous_real_v11_service_worker_passes_prewrite_guard(self):
         # Simulate the exact previously deployed immutable SW from the v12
         # reviewed source by reversing only the approved version bump.
-        current=(release.ROOT/"web/sw.js").read_bytes()
+        current=(release.ROOT/"scripts/fixtures/magnetra-sw-reviewed-v12.js").read_bytes()
+        import hashlib
+        reviewed_blob=hashlib.sha1(b"blob "+str(len(current)).encode()+bytes([0])+current).hexdigest()
+        self.assertEqual(reviewed_blob,release.PINNED_BLOBS["web/sw.js"])
         self.assertEqual(current.count(b'alexlab-magnetra-v12'),1)
         previous=current.replace(b'alexlab-magnetra-v12',b'alexlab-magnetra-v11')
         import hashlib
