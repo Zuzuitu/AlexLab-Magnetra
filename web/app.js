@@ -353,7 +353,7 @@ function chooseProviders(){
     previousPreferred.every(id=>stored.includes(id));
   const migrated=stored.map(id=>id==="btdigg"&&hiddenIndexerIds.has("btdigg")&&!hiddenIndexerIds.has("bt4g")?"bt4g":id);
   state.selected=new Set(wasOldDefault?preferred:migrated);
- }
+ }else state.selected=new Set(preferred);
  const valid=new Set(selectableProviders().map(p=>p.id));
  state.selected=new Set([...state.selected].filter(x=>valid.has(x)));
  // A saved [] is an explicit Deselect All and must survive a PWA reload.

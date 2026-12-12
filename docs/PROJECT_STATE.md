@@ -1,3 +1,9 @@
+## 12 DEC 2026 — TorrentX initial selection regression correction
+
+CI run 49010117090 on f976652 passed 295/296 Node tests. The only failure was the fresh-install default selection: the state was initialized before the candidate capability was advertised. Fix: initialize from the updated preferred list only when no saved selection exists. Explicit empty and existing selections remain unchanged. Candidate stays disabled by default; no production traffic changes or Rock64 writes. Re-run all CI before merging.
+
+---
+
 ## 12 DEC 2026 — Physical TorrentX gateway acceptance PASS; conditional PWA candidate
 
 Owner supplied Rock64 preflight: installed old 8798 Git blob c3b30cbc097df080149ef8cb095065bc1f0f278b, DynamicUser=yes, no drop-ins, local 9696 healthy. Pinned PR #315 commit 22a69c03fc5208b7bfce6e068ef6217b41348b9c installed three candidate files, isolated credentials via two service drop-ins, durable state under /var/lib/magnetra-torrentx, backup /var/backups/magnetra-torrentx.a6wD0nfu. Both service restarts and all nine auth/invalid-query health checks PASS; independent 8796 and 8797 still 401. One subsequent genuine local 8798→9696→original BTDigg Ubuntu 24.04 sample returned HTTP 200, 3072 ms, 10 rows and 10 matching BTIH magnet identities, peak 30957568 bytes, CPU temp 59.09 C. No source retries, no secret exposure, no production deployment. Cloudflare Security Events confirmed exact earlier direct 403 was Browser Integrity Check BLOCK of Python-urllib/3.13 GET /healthz (Ray a68e9b4e8d7ff483). No WAF change. Current Worker-to-gateway candidate remains unverified.
